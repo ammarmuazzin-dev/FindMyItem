@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FindMyItem — Carian Barang Hypermarket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EEF1EC;
+    --paper-soft:#E4E8DF;
+    --ink:#122036;
+    --ink-soft:#4A5568;
+    --navy-deep:#101B30;
+    --amber:#FFBD3E;
+    --amber-deep:#E8A317;
+    --green:#2E9B67;
+    --red-muted:#B5533B;
+    --line: rgba(18,32,54,0.14);
+    --line-strong: rgba(18,32,54,0.28);
+    --font-display:'Space Grotesk', sans-serif;
+    --font-body:'IBM Plex Sans', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);line-height:1.55;-webkit-font-smoothing:antialiased;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--green);outline-offset:2px;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 26px;}
+  button{font-family:inherit;cursor:pointer;}
+
+  .tag{
+    display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-weight:600;
+    font-size:12px;letter-spacing:.04em;text-transform:uppercase;background:var(--amber);color:var(--navy-deep);
+    border:2px solid var(--navy-deep);border-radius:6px;padding:4px 9px;box-shadow:2px 2px 0 var(--navy-deep);
+  }
+  .tag.ghost{background:transparent;color:var(--ink);border-color:var(--line-strong);box-shadow:none;}
+
+  /* ---------- Header ---------- */
+  header{position:sticky;top:0;z-index:60;background:rgba(238,241,236,0.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);}
+  nav.wrap{display:flex;align-items:center;justify-content:space-between;padding:14px 26px;}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:18px;}
+  .brand .mark{width:28px;height:28px;border-radius:7px;background:var(--navy-deep);display:flex;align-items:center;justify-content:center;}
+  .brand .mark svg{width:15px;height:15px;}
+  .brand small{display:block;font-family:var(--font-body);font-weight:500;font-size:11px;color:var(--ink-soft);text-transform:none;}
+
+  /* ---------- Search hero ---------- */
+  .search-hero{padding:44px 0 30px;border-bottom:1px solid var(--line);}
+  .search-hero h1{font-family:var(--font-display);font-size:clamp(26px,3.4vw,38px);letter-spacing:-.02em;margin:0 0 8px;font-weight:700;}
+  .search-hero p{color:var(--ink-soft);margin:0 0 22px;font-size:15.5px;max-width:60ch;}
+
+  .search-box{position:relative;max-width:620px;}
+  .search-box input{
+    width:100%;padding:15px 18px 15px 46px;border-radius:12px;border:2px solid var(--navy-deep);
+    font-family:var(--font-body);font-size:15.5px;background:#fff;color:var(--ink);
+  }
+  .search-box input::placeholder{color:#9AA3B2;}
+  .search-box svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--ink-soft);}
+
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;}
+  .chip{
+    font-family:var(--font-mono);font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:20px;
+    border:1.5px solid var(--line-strong);background:#fff;color:var(--ink-soft);letter-spacing:.02em;
+    display:flex;align-items:center;gap:6px;transition:background .15s, color .15s, border-color .15s;
+  }
+  .chip:hover{border-color:var(--navy-deep);}
+  .chip.active{background:var(--navy-deep);color:#fff;border-color:var(--navy-deep);}
+
+  /* ---------- Results ---------- */
+  .results-section{padding:32px 0 80px;}
+  .results-meta{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px;flex-wrap:wrap;gap:8px;}
+  .results-meta .count{font-family:var(--font-mono);font-size:13px;color:var(--ink-soft);}
+  .results-meta .count b{color:var(--ink);}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(230px,1fr));gap:18px;}
+
+  .card{
+    background:#fff;border:1px solid var(--line);border-radius:16px;padding:0;overflow:hidden;
+    display:flex;flex-direction:column;text-align:left;border-bottom:4px solid transparent;
+    transition:border-color .15s, transform .15s, box-shadow .15s;
+  }
+  .card:hover{border-bottom-color:var(--amber);transform:translateY(-2px);box-shadow:0 14px 28px -18px rgba(16,27,48,0.35);}
+  .card-media{
+    height:96px;display:flex;align-items:center;justify-content:center;font-size:34px;
+    background:var(--paper-soft);border-bottom:1px solid var(--line);position:relative;
+  }
+  .stock-dot{position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;}
+  .stock-banyak{background:var(--green);}
+  .stock-sikit{background:var(--amber-deep);}
+  .stock-habis{background:var(--red-muted);}
+  .card-body{padding:14px 15px 16px;flex:1;display:flex;flex-direction:column;gap:8px;}
+  .card-body .cat{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;}
+  .card-body h3{margin:0;font-size:15px;font-weight:600;font-family:var(--font-body);line-height:1.3;}
+  .card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;}
+  .price{font-family:var(--font-mono);font-weight:700;font-size:14.5px;color:var(--ink);}
+  .loc-badge{
+    font-family:var(--font-mono);font-size:11px;font-weight:700;background:var(--amber);color:var(--navy-deep);
+    border:1.5px solid var(--navy-deep);border-radius:5px;padding:2px 7px;
+  }
+
+  .empty-state{padding:60px 20px;text-align:center;border:1.5px dashed var(--line-strong);border-radius:16px;}
+  .empty-state .em{font-size:36px;margin-bottom:10px;}
+  .empty-state h3{font-family:var(--font-display);margin:0 0 6px;}
+  .empty-state p{color:var(--ink-soft);margin:0;font-size:14.5px;}
+
+  /* ---------- Detail overlay ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(16,27,48,0.5);backdrop-filter:blur(2px);
+    display:flex;justify-content:flex-end;z-index:100;opacity:0;pointer-events:none;transition:opacity .25s ease;
+  }
+  .overlay.open{opacity:1;pointer-events:auto;}
+  .panel{
+    width:min(480px, 100%);height:100%;background:var(--paper);overflow-y:auto;
+    transform:translateX(24px);transition:transform .28s ease;box-shadow:-20px 0 40px -20px rgba(0,0,0,0.3);
+  }
+  .overlay.open .panel{transform:translateX(0);}
+  .panel-top{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--paper);}
+  .panel-top .close-btn{
+    width:34px;height:34px;border-radius:9px;border:1.5px solid var(--line-strong);background:#fff;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .panel-media{height:150px;display:flex;align-items:center;justify-content:center;font-size:58px;background:var(--paper-soft);border-bottom:1px solid var(--line);}
+  .panel-content{padding:24px 22px 40px;}
+  .panel-content .cat{font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
+  .panel-content h2{font-family:var(--font-display);font-size:23px;margin:0 0 14px;font-weight:700;}
+  .info-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:14.5px;}
+  .info-row .label{color:var(--ink-soft);}
+  .info-row .value{font-weight:600;}
+  .stock-pill{font-family:var(--font-mono);font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px;text-transform:uppercase;}
+  .stock-pill.banyak{background:rgba(46,155,103,0.15);color:var(--green);}
+  .stock-pill.sikit{background:rgba(232,163,23,0.16);color:var(--amber-deep);}
+  .stock-pill.habis{background:rgba(181,83,59,0.14);color:var(--red-muted);}
+
+  .desc{font-size:14.5px;color:var(--ink-soft);margin:16px 0 22px;}
+
+  .map-title{font-family:var(--font-mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:26px 0 12px;}
+  .store-map{background:var(--navy-deep);border-radius:14px;padding:18px;}
+  .lorong-row{display:flex;gap:8px;margin-bottom:8px;}
+  .lorong-row:last-child{margin-bottom:0;}
+  .lorong-label{width:56px;flex-shrink:0;font-family:var(--font-mono);font-size:10px;color:rgba(255,255,255,0.55);display:flex;align-items:center;}
+  .rak-cell{
+    flex:1;height:30px;border-radius:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);
+    display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:9.5px;color:rgba(255,255,255,0.45);
+  }
+  .rak-cell.hit{background:var(--amber);color:var(--navy-deep);border-color:var(--amber);font-weight:700;animation:pulse 1.6s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,189,62,0.55);}50%{box-shadow:0 0 0 7px rgba(255,189,62,0);}}
+  .entrance-note{margin-top:12px;font-family:var(--font-mono);font-size:10.5px;color:rgba(255,255,255,0.45);text-align:center;}
+
+  @media (prefers-reduced-motion: reduce){ .rak-cell.hit{animation:none;} .card{transition:none;} .overlay,.panel{transition:none;} }
+  @media (max-width:640px){ .search-hero{padding:32px 0 24px;} .panel{width:100%;} }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <div class="brand">
+      <span class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FFBD3E" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M17 20h4"/></svg>
+      </span>
+      <div>FindMyItem<small>Carian Barang Hypermarket</small></div>
+    </div>
+    <span class="tag ghost">Prototaip</span>
+  </nav>
+</header>
+
+<section class="search-hero">
+  <div class="wrap">
+    <h1>Cari barang, jumpa maklumat penuh</h1>
+    <p>Taip nama produk untuk semak harga, status stok dan lokasi rak sebenar sebelum anda melangkah ke lorong.</p>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="searchInput" type="text" placeholder="Cth: susu, roti, sabun mandi…" autocomplete="off">
+    </div>
+    <div class="chip-row" id="chipRow"></div>
+  </div>
+</section>
+
+<section class="results-section">
+  <div class="wrap">
+    <div class="results-meta">
+      <span class="count" id="resultCount"></span>
+      <span class="tag ghost">Tekan item untuk lihat lokasi</span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <div class="panel-top">
+      <span class="tag ghost">Maklumat Item</span>
+      <button class="close-btn" id="closeBtn" aria-label="Tutup">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#122036" stroke-width="2.4"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="panel-media" id="panelMedia"></div>
+    <div class="panel-content" id="panelContent"></div>
+  </div>
+</div>
+
+<script>
+const ITEMS = [
+  {id:1, name:"Susu", cat:"Tenusu & Telur", icon:"🥛", price:6.90, unit:"botol", lorong:1, rak:"A-12", seksyen:"Rak Tenusu", stock:"banyak", desc:"Susu segar penuh krim, sesuai untuk minuman harian dan bahan masakan. Simpan sejuk selepas dibuka."},
+  {id:2, name:"Yogurt Strawberi 4x100g", cat:"Tenusu & Telur", icon:"🍓", price:8.50, unit:"pek", lorong:1, rak:"A-14", seksyen:"Rak Tenusu", stock:"sikit", desc:"Yogurt rasa strawberi dalam bekas 100g, pek isi 4. Kaya probiotik dan sesuai sebagai snek sihat."},
+  {id:3, name:"Telur Gred A 30 biji", cat:"Tenusu & Telur", icon:"🥚", price:14.20, unit:"tray", lorong:1, rak:"A-05", seksyen:"Rak Telur", stock:"banyak", desc:"Telur ayam gred A, tray isi 30 biji. Disaring mengikut piawaian saiz dan berat."},
+  {id:4, name:"Keju Slice 200g", cat:"Tenusu & Telur", icon:"🧀", price:9.90, unit:"kotak", lorong:1, rak:"A-16", seksyen:"Rak Tenusu", stock:"habis", desc:"Keju slice individu, sesuai untuk sandwic dan burger. Stok akan dinaikkan semula tidak lama lagi."},
+  {id:5, name:"Air Mineral 1.5L", cat:"Minuman", icon:"💧", price:2.10, unit:"botol", lorong:2, rak:"B-02", seksyen:"Rak Minuman", stock:"banyak", desc:"Air mineral tulen dalam botol 1.5 liter, sesuai untuk kegunaan harian keluarga."},
+  {id:6, name:"Jus Oren 1L", cat:"Minuman", icon:"🧃", price:7.30, unit:"kotak", lorong:2, rak:"B-06", seksyen:"Rak Minuman", stock:"banyak", desc:"Jus oren tanpa gula tambahan, diperah daripada oren segar."},
+  {id:7, name:"Teh Tarik 3-in-1 (30 sachet)", cat:"Minuman", icon:"🫖", price:12.50, unit:"kotak", lorong:2, rak:"B-09", seksyen:"Rak Minuman Segera", stock:"sikit", desc:"Teh tarik segera 3-in-1, sedia dalam masa seminit dengan air panas."},
+  {id:8, name:"Kopi O Kaw (20 sachet)", cat:"Minuman", icon:"☕", price:10.90, unit:"kotak", lorong:2, rak:"B-10", seksyen:"Rak Minuman Segera", stock:"banyak", desc:"Kopi O kaw pekat, sesuai untuk peminum kopi tegar."},
+  {id:9, name:"Keropok Lekor Rangup 150g", cat:"Snek & Biskut", icon:"🍘", price:5.60, unit:"paket", lorong:3, rak:"C-01", seksyen:"Rak Snek", stock:"banyak", desc:"Keropok lekor rangup siap goreng, sesuai sebagai snek petang."},
+  {id:10, name:"Biskut Marie 400g", cat:"Snek & Biskut", icon:"🍪", price:4.20, unit:"paket", lorong:3, rak:"C-03", seksyen:"Rak Biskut", stock:"banyak", desc:"Biskut marie klasik, sesuai dengan teh atau kopi petang."},
+  {id:11, name:"Coklat Bar Susu 100g", cat:"Snek & Biskut", icon:"🍫", price:6.10, unit:"bar", lorong:3, rak:"C-07", seksyen:"Rak Coklat", stock:"sikit", desc:"Coklat susu pekat, sesuai sebagai hadiah kecil atau snek segera."},
+  {id:12, name:"Kacang Bercampur 250g", cat:"Snek & Biskut", icon:"🥜", price:7.80, unit:"paket", lorong:3, rak:"C-08", seksyen:"Rak Snek", stock:"banyak", desc:"Campuran kacang panggang tanpa garam berlebihan."},
+  {id:13, name:"Sabun Basuh Pinggan 900ml", cat:"Rumah Tangga", icon:"🧴", price:8.90, unit:"botol", lorong:4, rak:"D-02", seksyen:"Rak Pencuci", stock:"banyak", desc:"Sabun pencuci pinggan berkonsentrat, menghilangkan minyak dengan berkesan."},
+  {id:14, name:"Pencuci Lantai 1L", cat:"Rumah Tangga", icon:"🧽", price:11.50, unit:"botol", lorong:4, rak:"D-04", seksyen:"Rak Pencuci", stock:"banyak", desc:"Pencuci lantai aroma segar, sesuai untuk semua jenis permukaan lantai."},
+  {id:15, name:"Tuala Kertas 6 Gulung", cat:"Rumah Tangga", icon:"🧻", price:13.90, unit:"pek", lorong:4, rak:"D-06", seksyen:"Rak Kertas", stock:"sikit", desc:"Tuala kertas serap tinggi, pek isi 6 gulung untuk kegunaan dapur."},
+  {id:16, name:"Beg Sampah Besar (30 keping)", cat:"Rumah Tangga", icon:"🗑️", price:9.40, unit:"paket", lorong:4, rak:"D-09", seksyen:"Rak Plastik", stock:"banyak", desc:"Beg sampah tebal saiz besar, tahan koyak untuk kegunaan harian."},
+  {id:17, name:"Syampu Anti-Kelemumur 400ml", cat:"Penjagaan Diri", icon:"🧴", price:15.90, unit:"botol", lorong:5, rak:"E-01", seksyen:"Rak Penjagaan Rambut", stock:"banyak", desc:"Syampu berformulasi khas untuk mengurangkan kelemumur dan gatal kulit kepala."},
+  {id:18, name:"Sabun Mandi Bar (3 batang)", cat:"Penjagaan Diri", icon:"🧼", price:6.50, unit:"pek", lorong:5, rak:"E-03", seksyen:"Rak Penjagaan Diri", stock:"banyak", desc:"Sabun mandi bar aroma segar, pek isi 3 batang."},
+  {id:19, name:"Berus Gigi Bulu Lembut", cat:"Penjagaan Diri", icon:"🪥", price:3.90, unit:"batang", lorong:5, rak:"E-05", seksyen:"Rak Penjagaan Mulut", stock:"habis", desc:"Berus gigi bulu lembut sesuai untuk gusi sensitif."},
+  {id:20, name:"Losyen Badan 200ml", cat:"Penjagaan Diri", icon:"🧴", price:12.90, unit:"botol", lorong:5, rak:"E-07", seksyen:"Rak Penjagaan Kulit", stock:"sikit", desc:"Losyen pelembap badan untuk kulit lembut sepanjang hari."},
+  {id:21, name:"Roti Gandum Penuh", cat:"Bakeri", icon:"🍞", price:5.20, unit:"bungkus", lorong:6, rak:"F-01", seksyen:"Rak Bakeri", stock:"banyak", desc:"Roti gandum penuh, sumber serat yang baik untuk sarapan."},
+  {id:22, name:"Bun Sosej (6 biji)", cat:"Bakeri", icon:"🌭", price:7.10, unit:"pek", lorong:6, rak:"F-02", seksyen:"Rak Bakeri", stock:"banyak", desc:"Bun sosej segar dibakar setiap hari, sedia untuk dipanaskan."},
+  {id:23, name:"Kek Span Coklat", cat:"Bakeri", icon:"🍰", price:9.80, unit:"kotak", lorong:6, rak:"F-04", seksyen:"Rak Bakeri", stock:"sikit", desc:"Kek span coklat lembut, sesuai untuk majlis kecil-kecilan."},
+  {id:24, name:"Epal Fuji 1kg", cat:"Buah & Sayur", icon:"🍎", price:8.90, unit:"kg", lorong:0, rak:"G-01", seksyen:"Rak Buah Segar", stock:"banyak", desc:"Epal Fuji rangup dan manis, diimport segar setiap minggu."},
+  {id:25, name:"Pisang Berangan 1kg", cat:"Buah & Sayur", icon:"🍌", price:4.50, unit:"kg", lorong:0, rak:"G-02", seksyen:"Rak Buah Segar", stock:"banyak", desc:"Pisang berangan tempatan, manis dan sesuai dimakan segera."},
+  {id:26, name:"Tomato 500g", cat:"Buah & Sayur", icon:"🍅", price:3.20, unit:"pek", lorong:0, rak:"G-03", seksyen:"Rak Sayur Segar", stock:"sikit", desc:"Tomato segar tempatan, sesuai untuk salad dan masakan harian."}
+];
+
+const STORE_MAP = [
+  {lorong:0, label:"Luar / Pintu", raks:["G-01","G-02","G-03","G-04"]},
+  {lorong:1, label:"Lorong 1", raks:["A-05","A-12","A-14","A-16"]},
+  {lorong:2, label:"Lorong 2", raks:["B-02","B-06","B-09","B-10"]},
+  {lorong:3, label:"Lorong 3", raks:["C-01","C-03","C-07","C-08"]},
+  {lorong:4, label:"Lorong 4", raks:["D-02","D-04","D-06","D-09"]},
+  {lorong:5, label:"Lorong 5", raks:["E-01","E-03","E-05","E-07"]},
+  {lorong:6, label:"Lorong 6", raks:["F-01","F-02","F-04","F-05"]}
+];
+
+const CATEGORIES = ["Semua", ...new Set(ITEMS.map(i=>i.cat))];
+
+let activeCat = "Semua";
+let query = "";
+
+const chipRow = document.getElementById('chipRow');
+const grid = document.getElementById('grid');
+const resultCount = document.getElementById('resultCount');
+const searchInput = document.getElementById('searchInput');
+const overlay = document.getElementById('overlay');
+const closeBtn = document.getElementById('closeBtn');
+const panelMedia = document.getElementById('panelMedia');
+const panelContent = document.getElementById('panelContent');
+
+function fmtPrice(p){ return "RM " + p.toFixed(2); }
+
+function stockLabel(s){
+  return s === "banyak" ? "Stok Banyak" : s === "sikit" ? "Stok Sikit Sahaja" : "Stok Habis";
+}
+
+function renderChips(){
+  chipRow.innerHTML = "";
+  CATEGORIES.forEach(cat=>{
+    const b = document.createElement('button');
+    b.className = "chip" + (cat===activeCat ? " active":"");
+    b.textContent = cat;
+    b.addEventListener('click', ()=>{ activeCat = cat; renderChips(); renderGrid(); });
+    chipRow.appendChild(b);
+  });
+}
+
+function renderGrid(){
+  const q = query.trim().toLowerCase();
+  const filtered = ITEMS.filter(it=>{
+    const matchesCat = activeCat === "Semua" || it.cat === activeCat;
+    const matchesQuery = !q || it.name.toLowerCase().includes(q) || it.cat.toLowerCase().includes(q);
+    return matchesCat && matchesQuery;
+  });
+
+  resultCount.innerHTML = `<b>${filtered.length}</b> barang dijumpai`;
+
+  if(filtered.length === 0){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+      <div class="em">🔍</div>
+      <h3>Tiada barang dijumpai</h3>
+      <p>Cuba kata kunci lain atau tukar kategori carian anda.</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(it => `
+    <button class="card" data-id="${it.id}">
+      <div class="card-media">
+        ${it.icon}
+        <span class="stock-dot stock-${it.stock}"></span>
+      </div>
+      <div class="card-body">
+        <span class="cat">${it.cat}</span>
+        <h3>${it.name}</h3>
+        <div class="card-foot">
+          <span class="price">${fmtPrice(it.price)}</span>
+          <span class="loc-badge">${it.rak}</span>
+        </div>
+      </div>
+    </button>
+  `).join("");
+
+  grid.querySelectorAll('.card').forEach(card=>{
+    card.addEventListener('click', ()=> openDetail(parseInt(card.dataset.id)));
+  });
+}
+
+function openDetail(id){
+  const it = ITEMS.find(x=>x.id===id);
+  if(!it) return;
+
+  panelMedia.textContent = it.icon;
+
+  const mapHTML = STORE_MAP.map(row=>{
+    const cells = row.raks.map(r=>`<div class="rak-cell${r===it.rak?" hit":""}">${r}</div>`).join("");
+    return `<div class="lorong-row"><div class="lorong-label">${row.label}</div>${cells}</div>`;
+  }).join("");
+
+  panelContent.innerHTML = `
+    <div class="cat">${it.cat}</div>
+    <h2>${it.name}</h2>
+
+    <div class="info-row"><span class="label">Harga</span><span class="value">${fmtPrice(it.price)} / ${it.unit}</span></div>
+    <div class="info-row"><span class="label">Status Stok</span><span class="stock-pill ${it.stock}">${stockLabel(it.stock)}</span></div>
+    <div class="info-row"><span class="label">Lorong</span><span class="value">${it.lorong === 0 ? "Kawasan Luar" : "Lorong " + it.lorong}</span></div>
+    <div class="info-row"><span class="label">Rak</span><span class="value">${it.rak}</span></div>
+    <div class="info-row"><span class="label">Seksyen</span><span class="value">${it.seksyen}</span></div>
+
+    <p class="desc">${it.desc}</p>
+
+    <div class="map-title">Lokasi Dalam Peta Kedai</div>
+    <div class="store-map">
+      ${mapHTML}
+      <div class="entrance-note">Pintu masuk premis di bahagian atas peta</div>
+    </div>
+  `;
+
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDetail(){
+  overlay.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+closeBtn.addEventListener('click', closeDetail);
+overlay.addEventListener('click', (e)=>{ if(e.target === overlay) closeDetail(); });
+document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeDetail(); });
+
+searchInput.addEventListener('input', (e)=>{ query = e.target.value; renderGrid(); });
+
+renderChips();
+renderGrid();
+</script>
+
+</body>
+</html>
